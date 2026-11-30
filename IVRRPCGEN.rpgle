@@ -30,6 +30,7 @@
       // ------------------------------------------------------------------
       // Project   Date     Int Description
       // ------- -------- --- ---------------------------------------------
+      // H33979  11/30/26 EFI Date a never-repriced item from when it was added
       // RPCSUG  09/21/26 EFI Create re-run repricing suggestion
       //                      generator
       //**********************************************************************
@@ -771,10 +772,25 @@
                   AND LOCATE(' ' CONCAT UPPER(TRIM(FLDNAM)) CONCAT ' ',
                              UPPER(:WrkFldPad)) > 0;
 
-            // No audit row means the item has either never been repriced
-            // or was repriced before the retention IVPMAINT keeps. Both
-            // land on RPCNOCHDT, which has to sit inside the oldest rule
-            // window, so such a title is treated as the most eroded.
+            // Never repriced: use the date the item was added (its
+            // 'ADDED' history row), as the RRN screen does, so a new
+            // title is not priced as if it were old.
+            If WrkLstChg8 = 0;
+               Exec SQL
+                  SELECT COALESCE(MAX(MAINTYYYY * 10000
+                                    + MAINTMM * 100
+                                    + MAINTDD), 0)
+                    INTO :WrkLstChg8
+                    FROM IVPMAINT
+                   WHERE ITMNUM = :WrkCndItem
+                     AND MAINTYYYY >= 1900
+                     AND MAINTMM BETWEEN 1 AND 12
+                     AND MAINTDD BETWEEN 1 AND 31
+                     AND UPPER(TRIM(FLDNAM)) = 'ADDED';
+            Endif;
+
+            // No price change and no added date: RPCNOCHDT, the oldest
+            // rule window, as before.
             WrkLstChg = CTL_RPCNOCHDT;
             If WrkLstChg8 > 0;
                Monitor;
