@@ -15,6 +15,7 @@
       // ------------------------------------------------------------------
       // Project   Date     Int Description
       // ------- -------- --- ---------------------------------------------
+      // H33979  11/30/26 EFI Take pending notes off when RPCCNOYN is N
       // H33979  11/26/26 EFI Fall back to the item's newest queue row
       // RPCSUG  09/21/26 EFI Create re-run repricing apply and expire
       //**********************************************************************
@@ -108,6 +109,7 @@
      D WrkName         S             17A   Inz(*Blanks)
      D WrkCntCno       S             10I 0 Inz(0)
      D WrkCntCnoFull   S             10I 0 Inz(0)
+     D WrkCnoGone      S              1A   Inz('N')
      D WrkPrmPrc       S              8A   Inz(*Blanks)
       // Same type as NEWPRICE so %Char matches what IVRORRNEWP scans.
      D WrkCnoPrc       S                   Like(ORR_NEWPRICE) Inz(0)
@@ -134,6 +136,7 @@
      D WrkCntQTaken    S             10I 0 Inz(0)
      D WrkCntNoRrn     S             10I 0 Inz(0)
      D WrkCntCnoPrc    S             10I 0 Inz(0)
+     D WrkCntCnoOff    S             10I 0 Inz(0)
 
       //***********************************************************************
       //* Entry Parameters
@@ -272,6 +275,15 @@
                And ( SUG_RPCSTAT = 'S' Or SUG_RPCSTAT = 'G'
                   Or SUG_RPCSTAT = 'A' Or SUG_RPCSTAT = 'O' );
                Exsr Sbr_Attach_CNO;
+            Endif;
+
+            // Notes switched off: take off a pending note already attached.
+            If CTL_RPCCNOYN <> 'Y' And SUG_RPCCNOFL = 'Y'
+               And SUG_RPCSTAT <> 'R';
+               Exsr Sbr_Release_CNO;
+               WrkCntCnoOff += 1;
+               Update IV$RPCSUG;
+               Chain (WrkSugItem : WrkSugCycl) IVPRPCSUG;
             Endif;
 
             // Decide what this row is: applied now, expired, or left.
@@ -686,8 +698,10 @@
 
             // Blank this process's four lines only, then tidy up.
             If SUG_RPCCNOFL = 'Y';
+               // Every block of ours, so a duplicate is removed too.
+               WrkCnoGone = 'N';
                Exsr Sbr_Cno_Find;
-               If WrkCnoPg > 0;
+               Dow WrkCnoPg > 0;
                   For WrkLn = WrkCnoLn To WrkCnoLn + 3;
                      If WrkLn <= 13;
                         WrkLin(WrkLn) = *Blanks;
@@ -695,6 +709,10 @@
                   Endfor;
                   Exsr Sbr_Cno_Save;
                   WrkDel += 1;
+                  WrkCnoGone = 'Y';
+                  Exsr Sbr_Cno_Find;
+               Enddo;
+               If WrkCnoGone = 'Y';
                   Exsr Sbr_Cno_Tidy;
                Endif;
             Endif;
@@ -1040,6 +1058,7 @@
             Dsply ('Reject not rerun : ' + %Char(WrkCntNoRrn));
             Dsply ('Reject priced now: ' + %Char(WrkCntQTaken));
             Dsply ('CNOs released    : ' + %Char(WrkDel));
+            Dsply ('Notes off, taken: ' + %Char(WrkCntCnoOff));
             Dsply ('CNOs now priced  : ' + %Char(WrkCntCnoPrc));
             Dsply ('CNOs attached    : ' + %Char(WrkCntCno));
             Dsply ('CNO pad full     : ' + %Char(WrkCntCnoFull));
