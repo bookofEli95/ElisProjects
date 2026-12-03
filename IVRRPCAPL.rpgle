@@ -15,6 +15,7 @@
       // ------------------------------------------------------------------
       // Project   Date     Int Description
       // ------- -------- --- ---------------------------------------------
+      // H33979  12/03/26 EFI RRH row only for an automatic price change
       // H33979  11/30/26 EFI Take pending notes off when RPCCNOYN is N
       // H33979  11/26/26 EFI Fall back to the item's newest queue row
       // RPCSUG  09/21/26 EFI Create re-run repricing apply and expire
@@ -89,7 +90,6 @@
      D WrkApplied      S              1A   Inz('N')
      D WrkDirect       S              1A   Inz('N')
      D WrkTpaNo        S              1A   Inz('N')
-     D WrkAudAct       S             20A   Inz(*Blanks)
      D WrkStsTok       S             10A   Inz(*Blanks)
      D WrkPrmItm       S              8A   Inz(*Blanks)
 
@@ -429,7 +429,11 @@
                Leavesr;
             Endif;
 
-            Exsr Sbr_Write_Audit;
+            // RRH row only for an automatic change; a person's change is
+            // already logged by the RRN change screen.
+            If WrkAction = 'U';
+               Exsr Sbr_Write_Audit;
+            Endif;
 
             // Staged: turn the note into a price note. Direct: remove it.
             If WrkDirect = 'Y';
@@ -468,8 +472,6 @@
       //***********************************************************************
       /free
          Begsr Sbr_Stage_Queue;
-
-            WrkAudAct = 'Reprice staged';
 
             // Read the queue row for update.
             Exsr Sbr_Chain_Queue;
@@ -525,8 +527,6 @@
       //***********************************************************************
       /free
          Begsr Sbr_Apply_Item;
-
-            WrkAudAct = 'Reprice applied';
 
             // Read for update this time. The earlier read took no lock.
             Chain (WrkSugItem) IVPITEMS;
@@ -1025,9 +1025,9 @@
 
             Clear IV$ORRMNT;
             ORM_ITMNUM   = WrkSugItem;
-            ORM_ACTION   = WrkAudAct;
-            ORM_DESC     = %Trim(%Char(SUG_RPCCUR72)) + ' to ' +
-                           %Trim(%Char(WrkNew72));
+            ORM_ACTION   = 'Auto new price';
+            ORM_DESC     = 'from ' + %Trim(%Editc(SUG_RPCCUR72 : '3')) +
+                           ' to ' + %Trim(%Editc(WrkNew72 : '3'));
             ORM_MAINTTS  = %Timestamp();
             ORM_MAINTWHO = WrkUser;
             Write IV$ORRMNT;

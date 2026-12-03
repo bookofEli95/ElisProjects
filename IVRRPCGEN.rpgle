@@ -31,6 +31,7 @@
       // Project   Date     Int Description
       // ------- -------- --- ---------------------------------------------
       // H33979  11/30/26 EFI Date a never-repriced item from when it was added
+      // H33979  12/03/26 EFI No RRH row for a suggestion
       // RPCSUG  09/21/26 EFI Create re-run repricing suggestion
       //                      generator
       //**********************************************************************
@@ -63,8 +64,6 @@
      F                                     PREFIX(SUG_)
 
       // Output Files
-     FIVPORRMNT O    E           K DISK
-     F                                     PREFIX(ORM_)
 
       //**********************************************************************
       // Data Structures & Variables
@@ -1082,28 +1081,11 @@
 
             Write IV$RPCSUG;
 
-            Exsr Sbr_Write_Audit;
+            // No RRH (IVPORRMNT) row: a suggestion is not a change.
 
          Endsr;
       /end-free
 
-      //***********************************************************************
-      //* Subroutine: Audit the review against the item
-      //***********************************************************************
-      /free
-         Begsr Sbr_Write_Audit;
-
-            Clear IV$ORRMNT;
-            ORM_ITMNUM   = WrkCndItem;
-            ORM_ACTION   = 'Reprice review';
-            ORM_DESC     = 'Suggest ' + %Trim(%Char(WrkSug72)) +
-                           ' was ' + %Trim(%Char(ITM_PRICE72));
-            ORM_MAINTTS  = %Timestamp();
-            ORM_MAINTWHO = WrkUser;
-            Write IV$ORRMNT;
-
-         Endsr;
-      /end-free
 
       //***********************************************************************
       //* Subroutine: Report the run to the job log
