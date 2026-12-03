@@ -30,8 +30,8 @@
       // ------------------------------------------------------------------
       // Project   Date     Int Description
       // ------- -------- --- ---------------------------------------------
-      // H33979  11/30/26 EFI Date a never-repriced item from when it was added
       // H33979  12/03/26 EFI No RRH row for a suggestion
+      // H33979  11/30/26 EFI Date a never-repriced item from when it was added
       // RPCSUG  09/21/26 EFI Create re-run repricing suggestion
       //                      generator
       //**********************************************************************
@@ -62,8 +62,6 @@
       // Update / Add Files
      FIVPRPCSUG UF A E           K DISK
      F                                     PREFIX(SUG_)
-
-      // Output Files
 
       //**********************************************************************
       // Data Structures & Variables
